@@ -1,0 +1,73 @@
+name: Publish v2 release
+
+on:
+  workflow_dispatch:
+    inputs:
+      rollback_release:
+        description: "Retained verified release ID to restore; empty builds the committed snapshot"
+        type: string
+        default: ""
+
+permissions: {}
+
+# Serialize with collection so the source snapshot cannot change during publication.
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && vars.SOURCE_RIGHTS_APPROVED == 'true'
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out trusted production source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install validator dependencies
+        run: python -m pip install requests jsonschema
+
+      - name: Check identity and publication contracts
+        run: |
+          python scripts/test_media_identity_v2.py
+          python scripts/test_media_contract_v2.py
+          python scripts/test_release_v2.py
+          python scripts/test_compat.py
+
+      - name: Build or restore the independent v2 pointer
+        env:
+          ROLLBACK_RELEASE: ${{ inputs.rollback_release }}
+        run: |
+          if [ -n "$ROLLBACK_RELEASE" ]; then
+            python scripts/build_release_v2.py --out v2 --rollback "$ROLLBACK_RELEASE"
+          else
+            stamp=$(python -c 'import json; print(json.load(open("data/sync-status.json"))["last_updated"])')
+            python scripts/build_release_v2.py --out v2 --generated-at "$stamp" --publish
+          fi
+          python scripts/validate_release_v2.py --root v2
+
+      - name: Commit only the v2 namespace
+        run: |
+          git config user.name "konoha-refresh"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add v2/releases v2/manifest.json v2/.v2-namespace
+          if git diff --cached --quiet; then
+            echo "Verified v2 snapshot is unchanged"
+          else
+            git commit -m "Publish verified v2 metadata"
+            git push origin HEAD:main
+          fi
+
+      - name: Purge the v2 pointer
+        env:
+          REPOSITORY: ${{ github.repository }}
+        run: curl --fail --silent --show-error --retry 3 --max-time 30 "https://purge.jsdelivr.net/gh/$REPOSITORY@main/v2/manifest.json" > /dev/null
