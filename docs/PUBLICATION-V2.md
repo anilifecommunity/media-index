@@ -1,5 +1,10 @@
 # Independent v2 publication
 
+Bulk v2 publication to `main` is currently disabled while isolated static hosting
+is prepared. The verified snapshot remains available from the pinned raw-GitHub
+URLs below. Keeping bulk v2 files out of the legacy CDN package protects existing
+Android clients from jsDelivr's package-size limit.
+
 `Publish v2 release` builds the existing committed source snapshot through the
 v2 producer and verifier. It runs only from `main` while the repository's existing
 source-rights approval is enabled. It shares the collector's concurrency group,
@@ -33,8 +38,8 @@ built and independently verified `rel-ecd6168ae3654fce`: 21,014 anime details an
 28,642 content files, using the source snapshot dated `2026-11-28T14:19:38.633952Z`.
 Its publication commit is `2a4d1f138b7750598eb5128fe9bdc70a63f4f3e8`.
 
-- [Mutable v2 pointer](https://cdn.jsdelivr.net/gh/anilifecommunity/media-index@main/v2/manifest.json)
-- [Immutable generation manifest](https://cdn.jsdelivr.net/gh/anilifecommunity/media-index@2a4d1f138b7750598eb5128fe9bdc70a63f4f3e8/v2/releases/rel-ecd6168ae3654fce/manifest.json)
+- [Pinned snapshot pointer](https://raw.githubusercontent.com/anilifecommunity/media-index/2a4d1f138b7750598eb5128fe9bdc70a63f4f3e8/v2/manifest.json)
+- [Immutable generation manifest](https://raw.githubusercontent.com/anilifecommunity/media-index/2a4d1f138b7750598eb5128fe9bdc70a63f4f3e8/v2/releases/rel-ecd6168ae3654fce/manifest.json)
 
 The generation manifest is 76,457 bytes, with SHA256
 `61aa24bc5b4d6489c899e898b9378ae63b8181dbca255991c596ab079d56efac`.
