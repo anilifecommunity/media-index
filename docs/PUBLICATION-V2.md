@@ -24,6 +24,27 @@ comic and novel schema support does not imply indexed records: the manifest repo
 each kind's actual coverage. New collection, artwork mirroring, people, trailers
 and additional fields remain subject to [source policy](SOURCE-POLICY.md).
 
-This workflow is manually dispatched. A verified release ID and public URL must
-be recorded with the first production generation; the workflow file alone does
-not establish publication.
+This workflow is manually dispatched.
+
+## First production generation
+
+On 30 November 2026, [publication run 46504293790](https://github.com/anilifecommunity/media-index/actions/runs/46504293790)
+built and independently verified `rel-ecd6168ae3654fce`: 21,014 anime details and
+28,642 content files, using the source snapshot dated `2026-11-28T14:19:38.633952Z`.
+Its publication commit is `2a4d1f138b7750598eb5128fe9bdc70a63f4f3e8`.
+
+- [Mutable v2 pointer](https://cdn.jsdelivr.net/gh/anilifecommunity/media-index@main/v2/manifest.json)
+- [Immutable generation manifest](https://cdn.jsdelivr.net/gh/anilifecommunity/media-index@2a4d1f138b7750598eb5128fe9bdc70a63f4f3e8/v2/releases/rel-ecd6168ae3654fce/manifest.json)
+
+The generation manifest is 76,457 bytes, with SHA256
+`61aa24bc5b4d6489c899e898b9378ae63b8181dbca255991c596ab079d56efac`.
+Its 256 inventory buckets are at most 17,537 bytes each. Clients can fetch the
+pointer, manifest and required shards without downloading the entire catalogue.
+Always enforce the contract's individual record bounds before parsing.
+
+Coverage is `ANIME: partial`; `MOVIE`, `TV`, `MANGA`, `COMIC` and `NOVEL` are
+`unresolved`. A schema for a kind is not a catalogue or an APK offline bundle.
+New clients must preserve known-good local data when coverage is missing or a
+new snapshot fails validation. The root v1 manifest and legacy `/data` paths
+remain independent. Source timestamps describe the acquired data; a publisher
+run does not refresh them.
