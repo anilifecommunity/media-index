@@ -13,8 +13,12 @@ from __future__ import annotations
 
 import sys
 from datetime import datetime, timedelta, timezone
+from unittest.mock import Mock, patch
+
+import requests
 
 from konoha_build import (
+    AniList,
     _iso_air_date,
     anizip_airdates,
     dated_run_agrees,
@@ -550,6 +554,39 @@ check("a gap in the numbering is no answer", anizip_airdates({"episodes": {
     "1": {"airdate": "2007-10-05"}, "3": {"airdate": "2007-10-19"},
 }}), [])
 check("nothing known, nothing kept", anizip_airdates({}), [])
+
+# A read-only GraphQL query can retry a dropped connection, within the existing six-call budget.
+response = Mock(status_code=200, headers={})
+response.json.return_value = {"data": {"Page": {"media": []}}}
+for failure in (requests.ConnectionError("closed"), requests.Timeout("timed out")):
+    session = Mock()
+    session.post.side_effect = [failure, response]
+    reader = AniList(session, min_interval=0)
+    with patch("konoha_build.time.sleep") as sleep:
+        check("transport retry returns the same query's data", reader.fetch(2, 50, {"id": 1}), {"media": []})
+    check("transport retry count", session.post.call_count, 2)
+    check("transport retry keeps its request", session.post.call_args_list[0], session.post.call_args_list[1])
+    check("transport retry backs off", sleep.call_args_list[0].args, (2,))
+    check("transport attempts retain pacing state", reader.last_request > 0, True)
+
+session = Mock()
+session.post.side_effect = requests.ConnectionError("closed")
+with patch("konoha_build.time.sleep"):
+    try:
+        AniList(session, min_interval=0).fetch(1, 50, {})
+        FAILURES.append("transport retry exhaustion did not fail")
+    except RuntimeError as error:
+        check("transport retry preserves the cause", isinstance(error.__cause__, requests.ConnectionError), True)
+check("transport retry is bounded", session.post.call_count, 6)
+
+session = Mock()
+session.post.side_effect = requests.exceptions.InvalidURL("invalid")
+try:
+    AniList(session, min_interval=0).fetch(1, 50, {})
+    FAILURES.append("invalid request unexpectedly succeeded")
+except requests.exceptions.InvalidURL:
+    pass
+check("invalid request is not retried", session.post.call_count, 1)
 
 if FAILURES:
     print(f"{len(FAILURES)} failure(s):\n")
