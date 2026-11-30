@@ -823,12 +823,20 @@ class AniList:
         """
         for attempt in range(6):
             self._pace()
-            response = self.session.post(
-                ANILIST_API,
-                json={"query": query, "variables": variables},
-                timeout=45,
-            )
-            self.last_request = time.time()
+            try:
+                response = self.session.post(
+                    ANILIST_API,
+                    json={"query": query, "variables": variables},
+                    timeout=45,
+                )
+            except (requests.ConnectionError, requests.Timeout) as error:
+                if attempt == 5:
+                    raise RuntimeError(f"AniList {label or variables} failed after retries") from error
+                print(f"  transport failure, retrying in {2 * (attempt + 1)}s", flush=True)
+                time.sleep(2 * (attempt + 1))
+                continue
+            finally:
+                self.last_request = time.time()
             remaining = response.headers.get("X-RateLimit-Remaining")
             reset = response.headers.get("X-RateLimit-Reset")
             if remaining is not None:
