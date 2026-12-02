@@ -5,7 +5,8 @@ from [AniList](https://anilist.co) and [TMDB](https://www.themoviedb.org), serve
 CDN with no server-side logic.
 
 Rebuilt daily by a GitHub Action under the owner-approved source scope (see
-[`docs/SOURCE-POLICY.md`](docs/SOURCE-POLICY.md)). 20,925 titles and 159,808 episode records.
+[`docs/SOURCE-POLICY.md`](docs/SOURCE-POLICY.md)). Current counts and acquisition times
+are recorded in [`data/stats.json`](data/stats.json) and [`data/sync-status.json`](data/sync-status.json).
 
 ## Data access
 
@@ -128,6 +129,20 @@ a manual run to rebuild everything.
 The workflow will not collect anything until the repository variable `SOURCE_RIGHTS_APPROVED` is
 `true`. Without it the publish job is skipped, the last known good tree stays current, and the run
 reports `blocked` in its summary. That is deliberate: see `docs/SOURCE-POLICY.md`.
+
+## Versioned metadata v2
+
+New consumers use the isolated [v2 snapshot pointer](https://anilifecommunity.github.io/media-index/v2/manifest.json)
+and [publication status](https://anilifecommunity.github.io/media-index/v2/publication.json).
+The existing v1 root pointer and legacy `/data` URLs remain available independently.
+V2 files are served from a separate branch/site to protect the legacy CDN package.
+
+The 2 December 2026 generation contains 21,019 anime details. Anime coverage is
+partial; movie, TV, manga, comic and novel coverage remains unresolved. Schema
+support does not imply available records for those kinds. Consumers verify the
+manifest/payload hashes, preserve their known-good snapshot and fetch only needed
+shards. See [the wire contract](docs/CONTRACT-V2.md) and
+[publication, immutable fallback and recovery](docs/PUBLICATION-V2.md).
 
 ## Notes
 
