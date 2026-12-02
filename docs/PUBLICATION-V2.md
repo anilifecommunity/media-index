@@ -70,8 +70,6 @@ the last complete live site available; rerun after fixing the failure. The servi
 Git branch alone is not proof of deployment. Do not restore bulk files to `main`,
 force-push serving history, move an immutable tag or disable legacy clients.
 
-## First production generation
-
 ## Current isolated delivery
 
 [Run 46934528404](https://github.com/anilifecommunity/media-index/actions/runs/46934528404)
