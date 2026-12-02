@@ -306,11 +306,13 @@ def _cleanup(staging, root):
         shutil.rmtree(staging)
 
 
-def retained_history(root, checks):
+def retained_history(root, checks, release_ids=None):
     """Rollback changes the serving pointer, never previously assigned identities."""
     bindings, pending = [], {}
     generations = root / "releases"
-    for path in sorted(generations.iterdir()) if generations.exists() else []:
+    paths = (generations.iterdir() if generations.exists() else []) if release_ids is None else [
+        _path(root, f"releases/{release_id}") for release_id in release_ids]
+    for path in sorted(paths):
         ledger = verify(root, path.name, checks)["ledger"]
         bindings = append_alias_ledger(bindings, ledger["bindings"])
         for entry in ledger.get("unresolvedAliases", []):

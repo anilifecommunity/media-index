@@ -1,6 +1,9 @@
 name: Publish v2 release
 
 on:
+  workflow_run:
+    workflows: ["Refresh metadata"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       rollback_release:
@@ -17,7 +20,12 @@ concurrency:
 
 jobs:
   publish:
-    if: github.ref == 'refs/heads/main' && vars.SOURCE_RIGHTS_APPROVED == 'true'
+    if: >-
+      github.ref == 'refs/heads/main' && vars.SOURCE_RIGHTS_APPROVED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
     permissions:
       contents: write
     runs-on: ubuntu-24.04
@@ -27,6 +35,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          persist-credentials: false
+
+      - name: Check out the isolated serving history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: metadata-v2
+          path: build/v2-serving
 
       - name: Set up Python
         uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
@@ -41,33 +56,71 @@ jobs:
           python scripts/test_media_identity_v2.py
           python scripts/test_media_contract_v2.py
           python scripts/test_release_v2.py
+          python scripts/test_publication_v2.py
           python scripts/test_compat.py
 
       - name: Build or restore the independent v2 pointer
         env:
           ROLLBACK_RELEASE: ${{ inputs.rollback_release }}
         run: |
+          root=build/v2-serving/v2
+          before=$(python -c 'import json; print(json.load(open("build/v2-serving/v2/manifest.json"))["releaseId"])')
+          stamp=$(python -c 'import json; print(json.load(open("data/sync-status.json"))["last_updated"])')
           if [ -n "$ROLLBACK_RELEASE" ]; then
-            python scripts/build_release_v2.py --out v2 --rollback "$ROLLBACK_RELEASE"
+            python scripts/build_release_v2.py --out "$root" --rollback "$ROLLBACK_RELEASE"
           else
-            stamp=$(python -c 'import json; print(json.load(open("data/sync-status.json"))["last_updated"])')
-            python scripts/build_release_v2.py --out v2 --generated-at "$stamp" --publish
+            python scripts/build_release_v2.py --out "$root" --generated-at "$stamp" --publish
           fi
-          python scripts/validate_release_v2.py --root v2
+          python scripts/validate_release_v2.py --root "$root"
+          python scripts/prepare_publication_v2.py --root "$root" \
+            --previous-release "$before" --input-updated-at "$stamp"
 
-      - name: Commit only the v2 namespace
+      - name: Commit the bounded site and preserve its immutable generation tag
         run: |
-          git config user.name "konoha-refresh"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add v2/releases v2/manifest.json v2/.v2-namespace
-          if git diff --cached --quiet; then
+          repo=build/v2-serving
+          git -C "$repo" config user.name "anilife-metadata"
+          git -C "$repo" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$repo" add v2/releases v2/manifest.json v2/.v2-namespace v2/publication.json
+          if git -C "$repo" diff --cached --quiet; then
             echo "Verified v2 snapshot is unchanged"
           else
-            git commit -m "Publish verified v2 metadata"
-            git push origin HEAD:main
+            git -C "$repo" commit --quiet -m "Publish verified v2 metadata"
           fi
+          release=$(python -c 'import json; print(json.load(open("build/v2-serving/v2/manifest.json"))["releaseId"])')
+          tag="metadata-v2-$release"
+          remote=$(git -C "$repo" ls-remote --tags origin "refs/tags/$tag")
+          if [ -n "$remote" ]; then
+            git -C "$repo" fetch --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
+            expected=$(git -C "$repo" rev-parse "HEAD:v2/releases/$release")
+            retained=$(git -C "$repo" rev-parse "refs/tags/$tag:v2/releases/$release")
+            test "$expected" = "$retained" || { echo "Immutable generation tag differs" >&2; exit 1; }
+            tagged_release=$(git -C "$repo" show "refs/tags/$tag:v2/manifest.json" | python -c 'import json,sys; print(json.load(sys.stdin)["releaseId"])')
+            test "$tagged_release" = "$release" || { echo "Generation tag points at another release" >&2; exit 1; }
+          else
+            git -C "$repo" tag "$tag"
+          fi
+          git -C "$repo" push origin HEAD:metadata-v2 "refs/tags/$tag"
+          mkdir -p build/v2-site
+          git -C "$repo" archive HEAD v2 | tar -x -C build/v2-site
+          cp site/index.html build/v2-site/index.html
 
-      - name: Purge the v2 pointer
-        env:
-          REPOSITORY: ${{ github.repository }}
-        run: curl --fail --silent --show-error --retry 3 --max-time 30 "https://purge.jsdelivr.net/gh/$REPOSITORY@main/v2/manifest.json" > /dev/null
+      - name: Upload only the verified public site
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: build/v2-site
+          include-hidden-files: true
+
+  deploy:
+    needs: publish
+    permissions:
+      pages: write
+      id-token: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish the complete static metadata site
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

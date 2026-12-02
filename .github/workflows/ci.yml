@@ -9,6 +9,7 @@ on:
       - "fixtures/**"
       - "policy/**"
       - "docs/**"
+      - "site/**"
       - ".github/workflows/**"
       - "data/**"
   pull_request:
@@ -22,9 +23,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
         with:
           python-version: "3.12"
 
@@ -42,6 +43,7 @@ jobs:
         run: |
           python scripts/test_release.py
           python scripts/test_release_v2.py -v
+          python scripts/test_publication_v2.py
           python scripts/test_health.py
           python scripts/test_compat.py
 

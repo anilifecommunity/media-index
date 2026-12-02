@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "recordType", "releaseId", "previousReleaseId", "checkedAt", "inputUpdatedAt", "servedGeneratedAt", "dataChanged"],
+  "properties": {
+    "schemaVersion": {"const": "1.0.0"},
+    "recordType": {"const": "publication-status"},
+    "releaseId": {"type": "string", "pattern": "^rel-[0-9a-f]{16}$"},
+    "previousReleaseId": {"anyOf": [{"type": "null"}, {"type": "string", "pattern": "^rel-[0-9a-f]{16}$"}]},
+    "checkedAt": {"type": "string", "format": "date-time"},
+    "inputUpdatedAt": {"type": "string", "format": "date-time"},
+    "servedGeneratedAt": {"type": "string", "format": "date-time"},
+    "dataChanged": {"type": "boolean"}
+  }
+}
