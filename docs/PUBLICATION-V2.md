@@ -72,6 +72,37 @@ force-push serving history, move an immutable tag or disable legacy clients.
 
 ## First production generation
 
+## Current isolated delivery
+
+[Run 46934528404](https://github.com/anilifecommunity/media-index/actions/runs/46934528404)
+completed the full producer/verifier and Pages deployment on 2 December 2026.
+It serves `rel-90dcb171e0249df1`: 21,019 anime details and 28,650 content files.
+The input and served-generation time is `2026-12-01T23:57:40.882152Z`; the publication
+check time is separate. The site retains this generation and the first generation
+below, totalling 304,079,380 uncompressed public-site bytes.
+
+- [Current snapshot pointer](https://anilifecommunity.github.io/media-index/v2/manifest.json)
+- [Publication status](https://anilifecommunity.github.io/media-index/v2/publication.json)
+- [Immutable generation manifest](https://anilifecommunity.github.io/media-index/v2/releases/rel-90dcb171e0249df1/manifest.json)
+- [Permanent generation-tag pointer](https://raw.githubusercontent.com/anilifecommunity/media-index/metadata-v2-rel-90dcb171e0249df1/v2/manifest.json)
+
+The manifest is 76,457 bytes with SHA256
+`7459c438224cf0a7b83090727b6ecccb8454644c0018597f289899d8a53b70d9`.
+Its 256 inventory buckets are at most 17,537 bytes each. The serving commit is
+`43e961ad01f98b23edec8ea939e4e921a756347b`.
+
+Live pointer/status/manifest/bootstrap/bucket/sample records matched that exact
+serving commit, and the immutable-tag fallback matched its descriptors. Five
+actual legacy CDN files still matched their expected bytes after deployment.
+This is sampled HTTP delivery evidence combined with full production generation
+verification, not a claim to have fetched every payload over HTTP.
+
+Coverage remains `ANIME: partial` and all other kinds `unresolved`. This deployment
+does not create expanded-kind catalogues, APK offline assets or Android consumer
+integration, and it does not expand the approved collection scope.
+
+## First production generation
+
 On 30 November 2026, [publication run 46504293790](https://github.com/anilifecommunity/media-index/actions/runs/46504293790)
 built and independently verified `rel-ecd6168ae3654fce`: 21,014 anime details and
 28,642 content files, using the source snapshot dated `2026-11-28T14:19:38.633952Z`.
