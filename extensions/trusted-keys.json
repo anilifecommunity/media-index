@@ -1,5 +1,7 @@
 {
-  "activeKeyId": null,
-  "keys": {},
+  "activeKeyId": "extensions-2026-12",
+  "keys": {
+    "extensions-2026-12": "db7cb1df804b0c39a02eb6dccf8665d802b35b6eac48b1037f900ce95a342995"
+  },
   "revokedKeyIds": []
 }
