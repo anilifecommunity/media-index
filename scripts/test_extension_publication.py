@@ -200,6 +200,21 @@ class ExtensionPublicationTests(unittest.TestCase):
             signer.assert_not_called()
         self.assertFalse(self.root.exists())
 
+    def test_public_anchor_configuration_and_revocation_errors_are_checked(self):
+        configured, active, revoked = cli.trusted_keys(REPO / "extensions/trusted-keys.json")
+        if active is not None:
+            self.assertIn(active, configured)
+            self.assertNotIn(active, revoked)
+        path = Path(self.temporary.name) / "invalid-public-keys.json"
+        valid = {"activeKeyId": "test-only", "keys": {"test-only": self.keys["test-only"].hex()}, "revokedKeyIds": []}
+        for change in [{"activeKeyId": "missing"}, {"revokedKeyIds": ["test-only"]},
+                       {"revokedKeyIds": ["unknown"]}, {"keys": {"test-only": "f" * 64}},
+                       {"keys": {"test-only\n": self.keys["test-only"].hex()}}, {"unexpected": True}]:
+            with self.subTest(field=next(iter(change))):
+                path.write_bytes(canonical_bytes({**valid, **change}))
+                with self.assertRaises(ValueError):
+                    cli.trusted_keys(path)
+
 
 if __name__ == "__main__":
     unittest.main()
