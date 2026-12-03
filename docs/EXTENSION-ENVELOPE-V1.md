@@ -1,7 +1,8 @@
 # Extension signature envelope v1
 
-This contract authenticates extension-feed payload bytes. It does not yet define
-the package manifest or authorize installation. Repository identity, sequence,
+This contract authenticates extension-feed payload bytes. The separate
+[feed policy](EXTENSION-FEED-V1.md) defines the package manifest. Authentication
+alone does not authorize installation. Repository identity, sequence,
 expiry, rollback/revocation, runtime/API/ABI compatibility, package paths/sizes/hashes
 and source rights must be validated after authentication by their owning feed policy.
 There is no production extension feed or signing authority in this commit.

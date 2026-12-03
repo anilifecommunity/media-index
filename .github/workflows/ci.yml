@@ -40,7 +40,9 @@ jobs:
         run: node --test extensions/tests/*.test.cjs
 
       - name: Extension envelope verification
-        run: python scripts/test_extension_envelope.py -v
+        run: |
+          python scripts/test_extension_envelope.py -v
+          python scripts/test_extension_feed.py -v
 
       - name: Legacy generator tests
         run: |
