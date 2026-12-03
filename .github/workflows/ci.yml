@@ -7,6 +7,7 @@ on:
       - "scripts/**"
       - "schema/**"
       - "fixtures/**"
+      - "extensions/**"
       - "policy/**"
       - "docs/**"
       - "site/**"
@@ -29,7 +30,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - run: pip install requests numpy jsonschema
+      - run: pip install numpy -r scripts/requirements-dev.txt
+
+      - name: Extension envelope verification
+        run: python scripts/test_extension_envelope.py -v
 
       - name: Legacy generator tests
         run: |
