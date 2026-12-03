@@ -1,0 +1,99 @@
+name: Publish official extension sources
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1"
+
+permissions: {}
+
+# Both publishers export the complete site from the same serving branch.
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    if: github.ref == 'refs/heads/main' && vars.EXTENSION_PUBLICATION_ENABLED == 'true'
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444b # v5.0.0
+        with:
+          node-version: "24"
+      - run: python -m pip install -r scripts/requirements-dev.txt
+      - name: Test sources and publisher without signing secrets
+        run: |
+          node --test extensions/tests/*.test.cjs
+          python scripts/test_extension_envelope.py
+          python scripts/test_extension_feed.py
+          python scripts/test_extension_publication.py
+          python scripts/publish_extensions.py inspect > /dev/null
+
+  publish:
+    needs: preflight
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: extensions-publish
+    steps:
+      - name: Check out the preflight source revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out the shared serving branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: metadata-v2
+          path: build/serving
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r scripts/requirements-dev.txt
+      - name: Sign reviewed bytes with the dedicated extension authority
+        env:
+          EXTENSION_SIGNING_KEY_HEX: ${{ secrets.EXTENSION_SIGNING_KEY_HEX }}
+        run: python scripts/publish_extensions.py publish --root build/serving/extensions
+      - name: Verify both namespaces before publication
+        run: |
+          python scripts/publish_extensions.py verify --root build/serving/extensions
+          python scripts/validate_release_v2.py --root build/serving/v2
+      - name: Commit immutable sources and stage the complete site
+        run: |
+          repo=build/serving
+          git -C "$repo" config user.name "anilife-extensions"
+          git -C "$repo" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$repo" add extensions
+          git -C "$repo" commit --quiet -m "Publish verified extension sources"
+          git -C "$repo" push origin HEAD:metadata-v2
+          mkdir -p build/site
+          git -C "$repo" archive HEAD v2 extensions | tar -x -C build/site
+          cp site/index.html build/site/index.html
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: build/site
+          include-hidden-files: true
+
+  deploy:
+    needs: publish
+    permissions:
+      pages: write
+      id-token: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish the complete verified site
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
