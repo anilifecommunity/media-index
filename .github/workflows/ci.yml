@@ -32,6 +32,13 @@ jobs:
 
       - run: pip install numpy -r scripts/requirements-dev.txt
 
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444b # v5.0.0
+        with:
+          node-version: "24"
+
+      - name: Reading source offline fixtures
+        run: node --test extensions/tests/*.test.cjs
+
       - name: Extension envelope verification
         run: python scripts/test_extension_envelope.py -v
 
