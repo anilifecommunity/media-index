@@ -63,10 +63,11 @@ def source_artifacts(repo: Path) -> tuple[dict, list[dict], dict[str, bytes]]:
                 or provenance.get("adaptedSha256") != sha256_hex(code) or provenance.get("licenceSha256") != sha256_hex(licence)):
             raise ValueError("Reviewed source/provenance fingerprints differ")
         code.decode("utf-8")
-        provenance["documentation"] = {
-            "README.md": _read(root / "README.md").decode("utf-8"),
-            "READING-SOURCE-V1.md": _read(repo / "docs/READING-SOURCE-V1.md").decode("utf-8"),
-        }
+        documentation = {"README.md": _read(root / "README.md").decode("utf-8")}
+        for capability, filename in (("text", "READING-SOURCE-V1.md"), ("pages", "READING-PAGES-V1.md")):
+            if capability in entry["capabilities"]:
+                documentation[filename] = _read(repo / "docs" / filename).decode("utf-8")
+        provenance["documentation"] = documentation
         provenance_bytes = canonical_bytes(provenance)
         package = {**entry, "package": feed.artifact_record(code, catalog["baseUrl"], "package"),
                    "licence": {"id": provenance.get("licence"), "artifact": feed.artifact_record(licence, catalog["baseUrl"], "licence")},

@@ -15,7 +15,7 @@ from coincurve import PrivateKey
 import extension_publication as publication
 import publish_extensions as cli
 from extension_envelope import verify_envelope
-from release_lib import canonical_bytes
+from release_lib import canonical_bytes, sha256_hex
 from test_extension_feed import BASE, NOW
 
 REPO = Path(__file__).resolve().parent.parent
@@ -39,13 +39,14 @@ class ExtensionPublicationTests(unittest.TestCase):
         catalog, packages, artifacts = publication.source_artifacts(REPO)
         again = publication.source_artifacts(REPO)
         self.assertEqual((catalog, packages, artifacts), again)
-        self.assertEqual(1, len(packages))
-        package = packages[0]
+        self.assertEqual({"gutenberg", "mangapill"}, {package["sourceId"] for package in packages})
+        package = next(package for package in packages if package["sourceId"] == "gutenberg")
         self.assertEqual("gutenberg", package["sourceId"])
         self.assertEqual("unknown-conservative", package["visibility"])
         self.assertEqual(7, package["minAppVersionCode"])
         self.assertEqual("810e6f2a76b4c8c07debb9bb25ffa53339b4caa266e60fff5001a0e3756250c0", package["package"]["sha256"])
-        self.assertEqual(3, len(artifacts))
+        self.assertEqual("2dab8655c782245d4042de3a794ea7f2272d3f1c40e038a5f24f8db35c65ebfb", sha256_hex(canonical_bytes(package)))
+        self.assertEqual(5, len(artifacts))  # Both owned sources share the exact full GPL text.
         raw_provenance = artifacts[package["provenance"]["url"][len(BASE):]]
         provenance = json.loads(raw_provenance)
         self.assertIn("required notices", provenance["documentation"]["README.md"])
@@ -53,11 +54,15 @@ class ExtensionPublicationTests(unittest.TestCase):
         licence = artifacts[package["licence"]["artifact"]["url"][len(BASE):]]
         self.assertIn(b"GNU GENERAL PUBLIC LICENSE", licence)
         self.assertIn(b"Version 3, 29 June 2007", licence)
+        manga = next(package for package in packages if package["sourceId"] == "mangapill")
+        manga_provenance = json.loads(artifacts[manga["provenance"]["url"][len(BASE):]])
+        self.assertIn("getPages", manga_provenance["documentation"]["READING-PAGES-V1.md"])
+        self.assertNotIn("READING-SOURCE-V1.md", manga_provenance["documentation"])
 
     def test_publish_and_refresh_keep_immutable_artifacts_and_rebuild_state_from_signed_history(self):
         first = self.publish()
         self.assertEqual(1, first["sequence"])
-        self.assertEqual(1, first["packages"])
+        self.assertEqual(2, first["packages"])
         _, initial_state = self.verify()
         before = {path: path.read_bytes() for directory in ("packages", "licences", "provenance") for path in (self.root / directory).iterdir()}
         second = self.publish()

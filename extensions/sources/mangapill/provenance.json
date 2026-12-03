@@ -1,0 +1,19 @@
+{
+  "sourceId": "mangapill",
+  "version": "1.0.1",
+  "licence": "GPL-3.0-only",
+  "origin": "Owner-supplied predecessor reading-source repository",
+  "sourceRevision": "890cd85b25bb1a1c462c38a223b3727e7fa04aa5",
+  "originalGitBlob": "fe0b5625b7a3adf2443fdb6c53ef2f75dbee0e28",
+  "originalSha256": "353dabe324ba9a49fbc89245f8abefa7e6fa8f95c20660f8ffd10c0ad7b5d96f",
+  "adaptedSha256": "ac1d9f8ef6b08e0d22b432e91394e73a3abcb03098bcea77c684920ff5428d61",
+  "licenceSha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+  "adaptations": [
+    "Kept source identity, metadata/status/chapter behavior, unit numbers, page ordering and Referer headers",
+    "Normalized category argument and explicit sourceId fields without removing the original string category form",
+    "Validated document URLs/pages and surfaced HTTP failures; unpaged browse endpoints end after page one",
+    "Removed raw search/reading console logs",
+    "Repaired cover selection and page-image attribute-order parsing; rejected non-HTTP image references",
+    "Added explicit native-host/content-use requirements, licence and synthetic offline regression tests"
+  ]
+}
