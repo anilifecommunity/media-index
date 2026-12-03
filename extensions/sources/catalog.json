@@ -18,6 +18,22 @@
       "contentKinds": ["NOVEL"],
       "humanLanguages": ["en", "fr", "de", "fi", "nl", "it", "pt", "es", "sv", "la", "el", "ru", "ja", "zh"],
       "visibility": "unknown-conservative"
+    },
+    {
+      "engine": "quickjs",
+      "language": "javascript",
+      "sourceId": "mangapill",
+      "name": "Mangapill",
+      "version": "1.0.1",
+      "versionCode": 1,
+      "hostApi": 1,
+      "minAppVersionCode": 7,
+      "minAndroidApi": 22,
+      "abis": [],
+      "capabilities": ["search", "detail", "chapters", "pages"],
+      "contentKinds": ["MANGA"],
+      "humanLanguages": ["en"],
+      "visibility": "unknown-conservative"
     }
   ]
 }

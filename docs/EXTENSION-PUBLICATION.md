@@ -8,9 +8,11 @@ The publisher and workflow are implemented here; an empty
 the workflow stays disabled until `EXTENSION_PUBLICATION_ENABLED=true` is set.
 Do not treat a reserved URL, unsigned source or synthetic fixture as a live feed.
 
-`extensions/sources/catalog.json` lists reviewed package metadata. Initially it
-contains only the owned Gutenberg novel source, not all planned source coverage.
-Version code 3 preserves the stable source ID; app code 7 is a minimum beyond
+`extensions/sources/catalog.json` lists the current reviewed package metadata;
+it does not represent all planned source coverage. The first publication
+contained the owned Gutenberg novel source. New entries need their own parser,
+rights, provenance and publication checks. Gutenberg version code 3 preserves
+its stable source ID; app code 7 is a minimum beyond
 the existing app code 6, not a final assignment for the Android 2.0 candidate.
 Host API and actual runtime compatibility must also pass before installation.
 
