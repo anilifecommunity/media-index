@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:anilife:extensions:envelope:v1",
+  "title": "Anilife extension feed signature envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "keyId", "payload", "signature"],
+  "properties": {
+    "format": { "const": "anilife.extension-feed.v1" },
+    "keyId": { "type": "string", "minLength": 1, "maxLength": 64, "not": { "pattern": "[^A-Za-z0-9._-]" } },
+    "payload": { "type": "string", "minLength": 1, "maxLength": 1398102, "not": { "pattern": "[^A-Za-z0-9_-]" } },
+    "signature": { "type": "string", "minLength": 128, "maxLength": 128, "not": { "pattern": "[^0-9a-f]" } }
+  }
+}
