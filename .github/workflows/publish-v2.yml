@@ -49,7 +49,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install validator dependencies
-        run: python -m pip install requests jsonschema
+        run: python -m pip install -r scripts/requirements-dev.txt
 
       - name: Check identity and publication contracts
         run: |
@@ -74,6 +74,12 @@ jobs:
           python scripts/validate_release_v2.py --root "$root"
           python scripts/prepare_publication_v2.py --root "$root" \
             --previous-release "$before" --input-updated-at "$stamp"
+
+      - name: Verify the retained independent extension namespace
+        run: |
+          if [ -d build/v2-serving/extensions ]; then
+            python scripts/publish_extensions.py verify --root build/v2-serving/extensions --allow-expired-serving
+          fi
 
       - name: Commit the bounded site and preserve its immutable generation tag
         run: |
@@ -101,7 +107,11 @@ jobs:
           fi
           git -C "$repo" push origin HEAD:metadata-v2 "refs/tags/$tag"
           mkdir -p build/v2-site
-          git -C "$repo" archive HEAD v2 | tar -x -C build/v2-site
+          if [ -d "$repo/extensions" ]; then
+            git -C "$repo" archive HEAD v2 extensions | tar -x -C build/v2-site
+          else
+            git -C "$repo" archive HEAD v2 | tar -x -C build/v2-site
+          fi
           cp site/index.html build/v2-site/index.html
 
       - name: Upload only the verified public site

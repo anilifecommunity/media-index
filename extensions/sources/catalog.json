@@ -1,0 +1,23 @@
+{
+  "repository": { "id": "anilife-official", "name": "Anilife Sources" },
+  "baseUrl": "https://anilifecommunity.github.io/media-index/extensions/",
+  "revokedPackageHashes": [],
+  "packages": [
+    {
+      "engine": "quickjs",
+      "language": "javascript",
+      "sourceId": "gutenberg",
+      "name": "Project Gutenberg",
+      "version": "1.0.3",
+      "versionCode": 3,
+      "hostApi": 1,
+      "minAppVersionCode": 7,
+      "minAndroidApi": 22,
+      "abis": [],
+      "capabilities": ["search", "detail", "chapters", "text", "settings"],
+      "contentKinds": ["NOVEL"],
+      "humanLanguages": ["en", "fr", "de", "fi", "nl", "it", "pt", "es", "sv", "la", "el", "ru", "ja", "zh"],
+      "visibility": "unknown-conservative"
+    }
+  ]
+}
