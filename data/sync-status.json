@@ -1,1 +1,1 @@
-{"source":"anilist+tmdb","generator":"scripts/konoha_build.py","last_updated":"2026-12-01T23:57:40.882152Z","schema":2,"sources":{"anilist":{"last_updated":"2026-12-01T23:56:45Z"},"tmdb":{"last_updated":"2026-12-01T23:57:37Z"}},"counts":{"titles":21019,"episodes":160522,"mappings":21019}}
+{"source":"anilist+tmdb","generator":"scripts/konoha_build.py","last_updated":"2026-12-03T05:05:04.569266Z","schema":2,"sources":{"anilist":{"last_updated":"2026-12-03T05:04:14Z"},"tmdb":{"last_updated":"2026-12-03T05:05:02Z"}},"counts":{"titles":21020,"episodes":160530,"mappings":21020}}
