@@ -5,6 +5,7 @@ const { createHash } = require('node:crypto');
 const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
+const htmlText = require('./html-text.cjs');
 
 const sourceRoot = path.join(__dirname, '../sources/gutenberg');
 const source = readFileSync(path.join(sourceRoot, 'source.js'), 'utf8');
@@ -12,14 +13,6 @@ const site = 'https://www.gutenberg.org';
 const bookUrl = `${site}/ebooks/42`;
 const htmlUrl = `${site}/cache/epub/42/pg42-images.html`;
 const plain = (value) => JSON.parse(JSON.stringify(value));
-
-function htmlText(html) {
-  const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-  return html.replace(/<[^>]*>/g, '').replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi,
-    (_, entity) => entity[0] !== '#' ? entities[entity.toLowerCase()] :
-      String.fromCodePoint(entity[1].toLowerCase() === 'x' ? parseInt(entity.slice(2), 16) : Number(entity.slice(1))))
-    .replace(/\s+/g, ' ').trim();
-}
 
 function host(respond, languages = ['en']) {
   const calls = [];
@@ -55,7 +48,7 @@ test('identity/settings and imported source/licence fingerprints remain explicit
   const { api } = host(() => assert.fail('Unexpected fetch'));
   assert.deepEqual(plain(api.getInfo()), {
     name: 'Project Gutenberg', lang: 'en', baseUrl: site,
-    logo: `${site}/gutenberg/pg-logo-129x80.png`, type: 'novel', version: '1.0.3',
+    logo: `${site}/gutenberg/pg-logo-129x80.png`, type: 'novel', version: '1.0.4',
   });
   assert.deepEqual(plain(api.getSettings()[0].default), ['en']);
   const provenance = JSON.parse(readFileSync(path.join(sourceRoot, 'provenance.json'), 'utf8'));
@@ -159,6 +152,14 @@ test('nested chapter containers preserve paragraphs/entities/newlines and exact 
   assert.doesNotMatch(first.text, /secretScript|privateStyle|Contents|Boilerplate|Licence|Paragraph 2/);
   assert.equal((await api.getChapterContent(htmlUrl + '#4')).nextUrl, '');
   await assert.rejects(api.getChapterContent(htmlUrl + '#5'), /out of range/);
+});
+
+test('chapter text uses the host parser for malformed tags and a single entity pass', async () => {
+  const body = '<body><p>Safe &amp;lt;script&amp;gt; &lt;literal&gt; &#x1f600;</p>' +
+    '<ScRiPt>privateScript()</SCRIPT ><STYLE>privateStyle{}</style ><p>Next<br>line</p></body>';
+  const { api } = host(() => ({ status: 200, body }));
+  const result = await api.getChapterContent(htmlUrl);
+  assert.equal(result.text, 'Safe &lt;script&gt; <literal> 😀\n\nNext\nline');
 });
 
 test('most frequent heading level remains the fallback for unwrapped chapters', async () => {

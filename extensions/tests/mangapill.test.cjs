@@ -4,6 +4,7 @@ const { createHash } = require('node:crypto');
 const path = require('node:path');
 const vm = require('node:vm');
 const { test } = require('node:test');
+const htmlText = require('./html-text.cjs');
 
 const root = path.join(__dirname, '../sources/mangapill');
 const source = readFileSync(path.join(root, 'source.js'), 'utf8');
@@ -14,7 +15,7 @@ const plain = (value) => JSON.parse(JSON.stringify(value));
 function host(body, status = 200) {
   const calls = [];
   const api = vm.createContext({
-    htmlText: (html) => html.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(),
+    htmlText,
     fetch: async (url, options) => {
       calls.push(url);
       assert.equal(options.headers.Referer, site + '/');
