@@ -6,7 +6,8 @@ not an ES module, Dart package or Node program. The host provides these globals:
 | Global | Required behavior |
 | --- | --- |
 | `fetch(url, options)` | Promise of `{status: number, body: string}`. Preserve request headers, enforce response/time/request budgets and cancellation, and apply the runtime's network policy to every redirect. No app accounts or arbitrary local files. |
-| `htmlText(html)` | Strip markup and decode named/numeric HTML entities to Unicode text; the predecessor helper collapses whitespace. Never execute HTML or scripts. The source decodes lines separately to retain poetry line breaks. |
+| `htmlText(html)` | Extract plain Unicode text with a real HTML parser, discard script/style nodes and decode entities once. Collapse whitespace. The output is text and must never be reinserted as HTML or code. |
+| `htmlText.paragraphs(html)` | The same bounded parser, preserving line breaks for `br` and paragraph/block boundaries. Used by Gutenberg 1.0.4. Host API 1 is prerelease and requires app version code 7; no eligible released client depends on the former regex helper. |
 | `__settings` | Device-local per-source settings keyed by stable source ID. The runtime must additionally isolate them by engine/repository/source identity. |
 
 The script needs no Node API, filesystem, reflection, timers or credentials.

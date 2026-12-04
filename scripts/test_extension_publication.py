@@ -44,8 +44,8 @@ class ExtensionPublicationTests(unittest.TestCase):
         self.assertEqual("gutenberg", package["sourceId"])
         self.assertEqual("unknown-conservative", package["visibility"])
         self.assertEqual(7, package["minAppVersionCode"])
-        self.assertEqual("810e6f2a76b4c8c07debb9bb25ffa53339b4caa266e60fff5001a0e3756250c0", package["package"]["sha256"])
-        self.assertEqual("2dab8655c782245d4042de3a794ea7f2272d3f1c40e038a5f24f8db35c65ebfb", sha256_hex(canonical_bytes(package)))
+        self.assertEqual("2efb4856e9cf66af6aea5d6d715ae825787e220c5ff7351cc203dc312a8317c1", package["package"]["sha256"])
+        self.assertEqual("aedcec85703d426d2e1c54df0e5bcb5b005d5f37c7c31cd32642f7b3703f0c1f", sha256_hex(canonical_bytes(package)))
         self.assertEqual(5, len(artifacts))  # Both owned sources share the exact full GPL text.
         raw_provenance = artifacts[package["provenance"]["url"][len(BASE):]]
         provenance = json.loads(raw_provenance)
