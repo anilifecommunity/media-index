@@ -29,6 +29,23 @@ def validate_status(validator, status):
             raise ValueError("Publication timestamp requires an offset")
 
 
+def preserves_identity_history(before, after):
+    """Bindings must survive retention; a pending alias may disappear only when a newer
+    binding to one of its historical candidates supersedes it."""
+    if canonical_bytes(before["bindings"]) != canonical_bytes(after["bindings"]):
+        return False
+    bound = {v2.binding_key(entry): entry["target"] for entry in after["bindings"]}
+    after_pending = {v2.binding_key(entry) for entry in after["unresolvedAliases"]}
+    for entry in before["unresolvedAliases"]:
+        key = v2.binding_key(entry)
+        if key in after_pending:
+            continue
+        target = bound.get(key)
+        if target is None or target not in entry["candidates"]:
+            return False
+    return True
+
+
 def prepare(root, previous_release, input_updated_at, *, max_site_bytes=MAX_SITE_BYTES):
     root = Path(root)
     if root.is_symlink() or root.is_junction():
@@ -64,7 +81,7 @@ def prepare(root, previous_release, input_updated_at, *, max_site_bytes=MAX_SITE
         retained = sorted({release_id} | ({previous} if previous else set()))
         before = v2.retained_history(root, checks)
         after = v2.retained_history(root, checks, retained)
-        if canonical_bytes(before) != canonical_bytes(after):
+        if not preserves_identity_history(before, after):
             raise ValueError("Retention would discard assigned identity history")
         status = {"schemaVersion": "1.0.0", "recordType": "publication-status", "releaseId": release_id,
             "previousReleaseId": previous, "checkedAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
