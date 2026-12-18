@@ -101,5 +101,29 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(3, len(list((self.root / "releases").iterdir())))
 
 
+    def test_retention_allows_pruning_a_pending_alias_resolved_by_a_newer_binding(self):
+        base = copy.deepcopy(DETAILS)
+        index = next(i for i, item in enumerate(base) if item["ref"]["kind"] == "ANIME")
+        claim = {"namespace": "mal:anime", "id": 987654, "provenance": {"source": "contract-test"}}
+        pending = copy.deepcopy(base)
+        pending[index]["ref"]["aliases"].append({**claim, "verified": False})
+        resolved = copy.deepcopy(base)
+        resolved[index]["ref"]["aliases"].append({**claim, "verified": True})
+
+        first = self.build("first", details=pending)
+        second = self.build("second", details=resolved)
+        third = self.build("third", details=resolved)
+
+        result = publication.prepare(self.root, second, STAMP)
+        self.assertEqual([first], result["removed"])
+        self.assertEqual({second, third}, set(result["retained"]))
+        bindings = v2.retained_history(self.root, v2.contract.validators())["bindings"]
+        self.assertTrue(any(
+            entry.get("alias", {}).get("namespace") == "mal:anime"
+            and entry.get("alias", {}).get("id") == 987654
+            for entry in bindings
+        ))
+
+
 if __name__ == "__main__":
     unittest.main()
